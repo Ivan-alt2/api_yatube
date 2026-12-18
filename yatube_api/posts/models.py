@@ -1,46 +1,128 @@
-from django.contrib.auth import get_user_model
+from django.contrib.auth.models import User
+
 from django.db import models
 
-User = get_user_model()
+
+class Post(models.Model):
+    text = models.TextField(
+        verbose_name='Текст статьи',
+    )
+    pub_date = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Дата публикации',
+    )
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='posts',
+        verbose_name='Автор статьи',
+    )
+    group = models.ForeignKey(
+        'Group',
+        blank=True,
+        null=True,
+        on_delete=models.SET_NULL,
+        related_name='posts',
+        verbose_name='Группа статей',
+        help_text='Необязательное поле, выберите группу из списка',
+    )
+    image = models.ImageField(
+        verbose_name='Картинка статьи',
+        upload_to='posts/',
+        blank=True,
+        null=True,
+        help_text='Необязательное поле',
+    )
+
+    class Meta:
+        verbose_name = 'Статья'
+        verbose_name_plural = 'Статьи'
+        ordering = ('-pub_date',)
+
+    def __str__(self):
+        return self.text[:15]
 
 
 class Group(models.Model):
-    title = models.CharField(max_length=200)
-    slug = models.SlugField(unique=True)
-    description = models.TextField()
+    title = models.CharField(
+        max_length=200,
+        verbose_name='Название группы',
+    )
+    slug = models.SlugField(
+        unique=True,
+        verbose_name='Адрес группы',
+        help_text='Уникальный адрес из латинских букв, цифр и дефисов',
+    )
+    description = models.TextField(
+        verbose_name='Описание группы',
+    )
+
+    class Meta:
+        verbose_name = 'Группа статей'
+        verbose_name_plural = 'Группы статей'
+        ordering = ('title',)
 
     def __str__(self):
         return self.title
 
 
-class Post(models.Model):
-    text = models.TextField()
-    pub_date = models.DateTimeField(
-        'Дата публикации', auto_now_add=True
-    )
-    author = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name='posts'
-    )
-    image = models.ImageField(
-        upload_to='posts/', null=True, blank=True
-    )
-    group = models.ForeignKey(
-        Group, on_delete=models.SET_NULL,
-        related_name="posts", blank=True, null=True
-    )
-
-    def __str__(self):
-        return self.text
-
-
 class Comment(models.Model):
-    author = models.ForeignKey(
-        User, on_delete=models.CASCADE, related_name='comments'
-    )
     post = models.ForeignKey(
-        Post, on_delete=models.CASCADE, related_name='comments'
+        Post,
+        on_delete=models.CASCADE,
+        related_name='comments',
+        verbose_name='Статья',
     )
-    text = models.TextField()
+    author = models.ForeignKey(
+        User,
+        on_delete=models.CASCADE,
+        related_name='comments',
+        verbose_name='Автор',
+    )
+    text = models.TextField(
+        max_length=300,
+        verbose_name='Текст комментария',
+        help_text='Не более 300 символов',
+    )
     created = models.DateTimeField(
-        'Дата добавления', auto_now_add=True, db_index=True
+        auto_now_add=True,
+        verbose_name='Дата комментария',
     )
+
+    class Meta:
+        verbose_name = 'Комментарий'
+        verbose_name_plural = 'Комментарии'
+        ordering = ('-created',)
+
+    def __str__(self) -> str:
+        return self.text[:15]
+
+
+class Follow(models.Model):
+    user = models.ForeignKey(
+        User,
+        related_name='follower',
+        on_delete=models.CASCADE,
+        verbose_name='Подписчик',
+    )
+    author = models.ForeignKey(
+        User,
+        related_name='following',
+        on_delete=models.CASCADE,
+        verbose_name='Автор поста',
+    )
+
+    class Meta:
+        ordering = ('-user',)
+        verbose_name = 'Подписка'
+        verbose_name_plural = 'Подписки'
+        constraints = (
+            models.UniqueConstraint(
+                fields=('user', 'author'),
+                name='unique_follows',
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f'{self.user.username} подписан на {self.author.username}'
+
