@@ -24,14 +24,12 @@ class Post(models.Model):
         on_delete=models.SET_NULL,
         related_name='posts',
         verbose_name='Группа статей',
-        help_text='Необязательное поле, выберите группу из списка',
     )
     image = models.ImageField(
         verbose_name='Картинка статьи',
         upload_to='posts/',
         blank=True,
         null=True,
-        help_text='Необязательное поле',
     )
 
     class Meta:
@@ -51,7 +49,6 @@ class Group(models.Model):
     slug = models.SlugField(
         unique=True,
         verbose_name='Адрес группы',
-        help_text='Уникальный адрес из латинских букв, цифр и дефисов',
     )
     description = models.TextField(
         verbose_name='Описание группы',
@@ -82,7 +79,6 @@ class Comment(models.Model):
     text = models.TextField(
         max_length=300,
         verbose_name='Текст комментария',
-        help_text='Не более 300 символов',
     )
     created = models.DateTimeField(
         auto_now_add=True,
